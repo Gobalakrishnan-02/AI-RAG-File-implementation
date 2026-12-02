@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>PDF Chat</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f2f4f8; margin:0; }
+  .box { max-width:700px; margin:40px auto; background:#fff; padding:24px;
+         border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  h2 { margin-top:0; }
+  button { background:#2f6fed; color:#fff; border:0; padding:10px 18px;
+           border-radius:6px; cursor:pointer; }
+  input[type=text] { width:70%; padding:10px; border:1px solid #ccc; border-radius:6px; }
+  #status { margin:10px 0; color:#555; }
+  #chat { margin-top:20px; }
+  .q { background:#e8f0fe; padding:10px; border-radius:8px; margin:8px 0; }
+  .a { background:#f1f3f4; padding:10px; border-radius:8px; margin:8px 0; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>Chat with your PDF</h2>
+  <input type="file" id="pdf" accept="application/pdf">
+  <button onclick="upload()">Upload</button>
+  <div id="status"></div>
+
+  <input type="text" id="question" placeholder="Ask a question...">
+  <button onclick="ask()">Ask</button>
+  <div id="chat"></div>
+</div>
+
+<script>
+async function upload() {
+  const file = document.getElementById("pdf").files[0];
+  if (!file) return alert("Choose a PDF first");
+  const fd = new FormData();
+  fd.append("pdf", file);
+  const status = document.getElementById("status");
+  status.innerText = "Processing... (large PDFs can take a minute)";
+  try {
+    const r = await fetch("/upload", { method: "POST", body: fd });
+    const d = await r.json();
+    status.innerText = d.message || d.error;
+  } catch (e) {
+    status.innerText = "Server error. Check the terminal for details.";
+  }
+}
+
+async function ask() {
+  const input = document.getElementById("question");
+  const q = input.value.trim();
+  if (!q) return;
+  const chat = document.getElementById("chat");
+  chat.innerHTML += `<div class="q">${q}</div>`;
+  input.value = "";
+  const r = await fetch("/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: q })
+  });
+  const d = await r.json();
+  chat.innerHTML += `<div class="a">${d.answer || d.error}</div>`;
+}
+</script>
+</body>
+</html>
